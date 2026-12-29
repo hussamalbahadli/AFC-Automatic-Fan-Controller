@@ -1,6 +1,6 @@
 # AFC — Automatic Fan Controller
 
-A temperature-controlled fan driver: it reads an NTC thermistor, converts the reading to °C with the **Beta model**, and drives the fan with a PWM duty cycle proportional to temperature. If the sensor is disconnected or out of range, it fails safe — the fan goes to full speed and the buzzer sounds.
+A temperature-controlled fan driver: it reads an NTC thermistor, converts the reading to °C with the **Beta model**, and drives the fan with a PWM duty cycle proportional to temperature. If the sensor is disconnected, it fails safe — the fan goes to full speed and the buzzer sounds.
 
 Built and used on real hardware. Designed in **Altium Designer**, with firmware for **PIC16F887**, **ATmega328P** and **Arduino**.
 
@@ -11,7 +11,7 @@ Built and used on real hardware. Designed in **Altium Designer**, with firmware 
 ```
  NTC thermistor ──► ADC ──► Beta-model temperature ──► map(T) ──► PWM ──► fan driver
                                      │
-                                     └── out-of-range reading ──► fan 100 % + buzzer
+                                     └── open-sensor reading ──► fan 100 % + buzzer
 ```
 
 | Temperature | Fan output |
@@ -19,7 +19,7 @@ Built and used on real hardware. Designed in **Altium Designer**, with firmware 
 | Below `T_min` | Off / idle |
 | `T_min` … `T_max` | PWM duty mapped linearly to temperature |
 | Above `T_max` | 100 % |
-| Sensor open / shorted | 100 % + buzzer alarm |
+| Sensor open | 100 % + buzzer alarm |
 
 Temperature is calculated from the thermistor resistance with the Beta equation:
 
@@ -72,6 +72,7 @@ Reviewing the v2 design later, these are the things I would do differently — a
 | No decoupling on the MCU supply pins | Supply noise reaches the ADC and makes temperature readings jumpy | 100 nF on every VCC/AVCC pin, plus 100 nF on AREF |
 | Schematic diode value (1N4148) did not match the PCB footprint | A 1N4148 is too weak for a 12 V input, and a schematic/PCB mismatch causes assembly errors | Rectifier rated for the input current, and schematic-to-PCB consistency checked before release |
 | No protection on the 12 V compressor-signal input | Automotive lines carry voltage spikes | Divider plus a clamp (zener or TVS) and a small filter capacitor on the MCU pin |
+| A shorted sensor is not detected by the firmware | Only a broken wire triggers the fail-safe | Check both ends of the ADC range and fail safe on either |
 
 ---
 
